@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .billing import approve_quarterly_payment, approve_setup_payment
+from .billing import approve_yearly_payment, approve_setup_payment
 from .models import TenantAccount, TenantPaymentSubmission
 
 
@@ -12,21 +12,21 @@ class TenantAccountAdmin(admin.ModelAdmin):
         "account_status",
         "setup_fee_approved",
         "subscription_paid_until",
-        "paid_quarters_count",
+        "paid_years_count",
     )
     search_fields = ("clinic_name", "clinic_tin")
     list_filter = ("account_status", "setup_fee_approved", "billing_hold")
-    actions = ("approve_setup", "approve_quarterly")
+    actions = ("approve_setup", "approve_yearly")
 
     @admin.action(description="Approve setup payment")
     def approve_setup(self, request, queryset):
         for tenant in queryset:
             approve_setup_payment(tenant=tenant, approved_by=request.user)
 
-    @admin.action(description="Approve quarterly payment")
-    def approve_quarterly(self, request, queryset):
+    @admin.action(description="Approve yearly payment")
+    def approve_yearly(self, request, queryset):
         for tenant in queryset:
-            approve_quarterly_payment(tenant=tenant, approved_by=request.user)
+            approve_yearly_payment(tenant=tenant, approved_by=request.user)
 
 
 @admin.register(TenantPaymentSubmission)

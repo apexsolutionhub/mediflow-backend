@@ -402,8 +402,8 @@ def apply_remap(remap: dict, db="default"):
 TENANT_FIELDS = (
     "clinic_name", "phone", "logo_url", "branch_name", "account_status", "status_reason",
     "setup_fee_approved", "subscription_payment_approved", "subscription_paid_until",
-    "paid_quarters_count", "billing_hold", "billing_started_at", "free_trial_ends_at",
-    "modules", "ops_mode", "yearly_fee_etb", "billing_notes", "setup_fee_etb", "quarterly_fee_etb",
+    "paid_years_count", "billing_hold", "billing_started_at", "free_trial_ends_at",
+    "modules", "ops_mode", "billing_notes", "setup_fee_etb", "yearly_fee_etb",
     # Exempt / Apex-created clinics skip billing; the clinic server must know, or it blocks login.
     "is_illustration", "provisioned_by_apex",
 )
@@ -623,7 +623,7 @@ def export_tenant(tin: str, db="default") -> dict | None:
     # A clinic server has no pricing catalog, so it gets the fees the cloud works out for this clinic.
     from tenants.billing import effective_tenant_fees
 
-    snapshot["setup_fee_etb"], snapshot["quarterly_fee_etb"] = effective_tenant_fees(tenant)
+    snapshot["setup_fee_etb"], snapshot["yearly_fee_etb"] = effective_tenant_fees(tenant)
     return snapshot
 
 

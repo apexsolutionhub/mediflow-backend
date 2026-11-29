@@ -1,6 +1,6 @@
 from django.urls import path
 
-from .renewal_views import RenewalStatusView, ResubmitQuarterlyPaymentView
+from .renewal_views import RenewalStatusView, ResubmitYearlyPaymentView
 from .resubmit_setup_view import ResubmitSetupPaymentView
 from .signup_status_view import SignupRegistrationStatusView
 from .sales_agents import PublicSalesAgentsView
@@ -22,7 +22,7 @@ urlpatterns = [
     path("signup-status/", SignupRegistrationStatusView.as_view(), name="billing-signup-status"),
     path("resubmit-setup/", ResubmitSetupPaymentView.as_view(), name="billing-resubmit-setup"),
     path("renewal-status/", RenewalStatusView.as_view(), name="billing-renewal-status"),
-    path("resubmit-quarterly/", ResubmitQuarterlyPaymentView.as_view(), name="billing-resubmit-quarterly"),
+    path("resubmit-yearly/", ResubmitYearlyPaymentView.as_view(), name="billing-resubmit-yearly"),
     path("feedback/", ClinicFeedbackThreadView.as_view(), name="billing-feedback-thread"),
     path("feedback/unread/", ClinicFeedbackUnreadView.as_view(), name="billing-feedback-unread"),
     path("feedback/send/", ClinicFeedbackSendView.as_view(), name="billing-feedback-send"),

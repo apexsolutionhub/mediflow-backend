@@ -7,7 +7,7 @@ from django.db.utils import OperationalError, ProgrammingError
 from .models import SubscriptionPricingRule
 
 DEFAULT_SETUP_FEE_ETB = 15000
-DEFAULT_QUARTERLY_FEE_ETB = 5000
+DEFAULT_YEARLY_FEE_ETB = 20000
 
 
 def parse_modules(raw) -> list[str]:
@@ -32,8 +32,7 @@ def build_modules_key(modules) -> str:
 def fallback_pricing() -> dict:
     return {
         "setup_fee_etb": DEFAULT_SETUP_FEE_ETB,
-        "quarterly_fee_etb": DEFAULT_QUARTERLY_FEE_ETB,
-        "yearly_fee_etb": 0,
+        "yearly_fee_etb": DEFAULT_YEARLY_FEE_ETB,
         "description": "",
     }
 
@@ -69,7 +68,6 @@ def resolve_pricing(business_type: str = "Clinic", modules=None) -> dict:
     if row:
         return {
             "setup_fee_etb": int(row.setup_fee_etb or 0),
-            "quarterly_fee_etb": int(row.quarterly_fee_etb or 0),
             "yearly_fee_etb": int(row.yearly_fee_etb or 0),
             "pricing_rule_id": row.id,
             "source": "catalog",
@@ -95,8 +93,7 @@ def catalog_default_fees() -> dict:
     fees = resolve_pricing("Clinic", [])
     return {
         "setup_fee_etb": int(fees.get("setup_fee_etb") or DEFAULT_SETUP_FEE_ETB),
-        "quarterly_fee_etb": int(fees.get("quarterly_fee_etb") or DEFAULT_QUARTERLY_FEE_ETB),
-        "yearly_fee_etb": int(fees.get("yearly_fee_etb") or 0),
+        "yearly_fee_etb": int(fees.get("yearly_fee_etb") or DEFAULT_YEARLY_FEE_ETB),
         "source": fees.get("source") or "fallback",
         "description": fees.get("description") or "",
     }

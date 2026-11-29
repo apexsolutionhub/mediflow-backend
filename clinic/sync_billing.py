@@ -75,7 +75,7 @@ def handle_billing_submit(node, body, db="default"):
         kind = (
             TenantPaymentSubmission.KIND_SETUP
             if not tenant.setup_fee_approved
-            else TenantPaymentSubmission.KIND_QUARTERLY
+            else TenantPaymentSubmission.KIND_YEARLY
         )
     try:
         submission = create_payment_submission(

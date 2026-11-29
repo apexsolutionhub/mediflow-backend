@@ -36,7 +36,7 @@ class SignupRegistrationStatusView(APIView):
         if not tenant:
             return Response({"status": "not_found", "detail": "Tenant not found."})
 
-        setup_fee, _quarterly_fee = effective_tenant_fees(tenant)
+        setup_fee, _yearly_fee = effective_tenant_fees(tenant)
 
         if tenant.is_illustration:
             return Response(

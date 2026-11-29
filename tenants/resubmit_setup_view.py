@@ -44,7 +44,7 @@ class ResubmitSetupPaymentView(APIView):
         if not tenant:
             return Response({"detail": "Tenant not found."}, status=status.HTTP_404_NOT_FOUND)
 
-        setup_fee, _quarterly_fee = effective_tenant_fees(tenant)
+        setup_fee, _yearly_fee = effective_tenant_fees(tenant)
 
         if tenant.setup_fee_approved:
             return Response(

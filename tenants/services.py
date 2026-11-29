@@ -162,7 +162,7 @@ def ensure_tenant_account(
             "branch_name": resolved_branch,
             "account_status": TenantAccount.STATUS_ACTIVE,
             "setup_fee_etb": fees["setup_fee_etb"],
-            "quarterly_fee_etb": fees["quarterly_fee_etb"],
+            "yearly_fee_etb": fees["yearly_fee_etb"],
             "setup_fee_approved": False,
             "subscription_payment_approved": False,
             "provisioned_by_apex": False,
@@ -192,12 +192,12 @@ def ensure_tenant_account(
         if not tenant.fees_manually_set and not tenant.setup_fee_approved:
             catalog = resolve_pricing_for_tenant(tenant)
             setup_fee = int(catalog.get("setup_fee_etb") or fees["setup_fee_etb"])
-            quarterly_fee = int(catalog.get("quarterly_fee_etb") or fees["quarterly_fee_etb"])
+            yearly_fee = int(catalog.get("yearly_fee_etb") or fees["yearly_fee_etb"])
             if tenant.setup_fee_etb != setup_fee:
                 tenant.setup_fee_etb = setup_fee
                 dirty = True
-            if tenant.quarterly_fee_etb != quarterly_fee:
-                tenant.quarterly_fee_etb = quarterly_fee
+            if tenant.yearly_fee_etb != yearly_fee:
+                tenant.yearly_fee_etb = yearly_fee
                 dirty = True
         if dirty:
             tenant.save()

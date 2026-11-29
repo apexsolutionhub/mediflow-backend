@@ -27,7 +27,7 @@ class PublicPricingView(APIView):
                 "business_type": "Clinic",
                 "product": "clinic",
                 "setup_fee_etb": fees["setup_fee_etb"],
-                "quarterly_fee_etb": fees["quarterly_fee_etb"],
+                "yearly_fee_etb": fees["yearly_fee_etb"],
                 "channels": list(PAYMENT_CHANNELS),
                 "source": fees.get("source") or "catalog",
                 "description": fees.get("description") or "",
@@ -88,7 +88,7 @@ class SubmitTenantPaymentView(APIView):
             if not tenant.setup_fee_approved:
                 payment_kind = TenantPaymentSubmission.KIND_SETUP
             else:
-                payment_kind = TenantPaymentSubmission.KIND_QUARTERLY
+                payment_kind = TenantPaymentSubmission.KIND_YEARLY
 
         try:
             submission = create_payment_submission(

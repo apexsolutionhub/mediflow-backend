@@ -142,7 +142,7 @@ class Command(BaseCommand):
         tenant.status_changed_at = None
         tenant.subscription_paid_until = None
         tenant.free_trial_ends_at = None
-        tenant.paid_quarters_count = 0
+        tenant.paid_years_count = 0
         tenant.billing_started_at = None
         tenant.sales_agent = None
         tenant.branch_name = branch_name

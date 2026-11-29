@@ -2,9 +2,9 @@
 Add to tenants/urls.py:
 
     path("renewal-status/", RenewalStatusView.as_view(), name="billing-renewal-status"),
-    path("resubmit-quarterly/", ResubmitQuarterlyPaymentView.as_view(), name="billing-resubmit-quarterly"),
+    path("resubmit-yearly/", ResubmitYearlyPaymentView.as_view(), name="billing-resubmit-yearly"),
 
-Deploy with the main MediFlow Django backend for quarterly renewal gating without login.
+Deploy with the main MediFlow Django backend for yearly renewal gating without login.
 """
 
 from django.contrib.auth import get_user_model
@@ -19,11 +19,11 @@ from .services import resolve_tenant_account
 User = get_user_model()
 
 
-def _latest_quarterly_submission(tin: str) -> TenantPaymentSubmission | None:
+def _latest_yearly_submission(tin: str) -> TenantPaymentSubmission | None:
     return (
         TenantPaymentSubmission.objects.filter(
             clinic_tin=tin,
-            payment_kind=TenantPaymentSubmission.KIND_QUARTERLY,
+            payment_kind=TenantPaymentSubmission.KIND_YEARLY,
         )
         .order_by("-submitted_at")
         .first()
@@ -48,7 +48,7 @@ class RenewalStatusView(APIView):
         if not tenant:
             return Response({"status": "not_found", "detail": "Tenant not found."})
 
-        _setup_fee, quarterly_fee = effective_tenant_fees(tenant)
+        _setup_fee, yearly_fee = effective_tenant_fees(tenant)
 
         if not tenant.setup_fee_approved:
             return Response(
@@ -64,18 +64,18 @@ class RenewalStatusView(APIView):
                     "status": "active",
                     "clinic_name": tenant.clinic_name,
                     "clinic_tin": tenant.clinic_tin,
-                    "quarterly_fee_etb": quarterly_fee,
+                    "yearly_fee_etb": yearly_fee,
                 }
             )
 
-        latest = _latest_quarterly_submission(tin)
+        latest = _latest_yearly_submission(tin)
         if latest and latest.status == TenantPaymentSubmission.STATUS_REJECTED:
             return Response(
                 {
                     "status": "rejected",
                     "clinic_name": tenant.clinic_name,
                     "clinic_tin": tenant.clinic_tin,
-                    "quarterly_fee_etb": quarterly_fee,
+                    "yearly_fee_etb": yearly_fee,
                     "rejection_reason": latest.rejection_reason,
                 }
             )
@@ -85,12 +85,12 @@ class RenewalStatusView(APIView):
                 "status": "pending",
                 "clinic_name": tenant.clinic_name,
                 "clinic_tin": tenant.clinic_tin,
-                "quarterly_fee_etb": quarterly_fee,
+                "yearly_fee_etb": yearly_fee,
             }
         )
 
 
-class ResubmitQuarterlyPaymentView(APIView):
+class ResubmitYearlyPaymentView(APIView):
     authentication_classes = []
     permission_classes = [permissions.AllowAny]
 
@@ -116,7 +116,7 @@ class ResubmitQuarterlyPaymentView(APIView):
         if not tenant:
             return Response({"detail": "Tenant not found."}, status=status.HTTP_404_NOT_FOUND)
 
-        _setup_fee, quarterly_fee = effective_tenant_fees(tenant)
+        _setup_fee, yearly_fee = effective_tenant_fees(tenant)
 
         if not tenant.setup_fee_approved:
             return Response(
@@ -131,8 +131,8 @@ class ResubmitQuarterlyPaymentView(APIView):
                     "is_illustration": True,
                     "clinic_name": tenant.clinic_name,
                     "clinic_tin": tenant.clinic_tin,
-                    "quarterly_fee_etb": quarterly_fee,
-                    "detail": "Illustration tenant — no quarterly billing.",
+                    "yearly_fee_etb": yearly_fee,
+                    "detail": "Illustration tenant — no yearly billing.",
                 }
             )
 
@@ -142,26 +142,26 @@ class ResubmitQuarterlyPaymentView(APIView):
                     "status": "active",
                     "clinic_name": tenant.clinic_name,
                     "clinic_tin": tenant.clinic_tin,
-                    "quarterly_fee_etb": quarterly_fee,
+                    "yearly_fee_etb": yearly_fee,
                 }
             )
 
-        latest = _latest_quarterly_submission(tin)
+        latest = _latest_yearly_submission(tin)
         if latest and latest.status == TenantPaymentSubmission.STATUS_PENDING:
             return Response(
                 {
                     "status": "pending",
-                    "detail": "A quarterly payment is already awaiting Apex review.",
+                    "detail": "A yearly payment is already awaiting Apex review.",
                     "clinic_name": tenant.clinic_name,
                     "clinic_tin": tenant.clinic_tin,
-                    "quarterly_fee_etb": quarterly_fee,
+                    "yearly_fee_etb": yearly_fee,
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
         create_payment_submission(
             tenant=tenant,
-            payment_kind=TenantPaymentSubmission.KIND_QUARTERLY,
+            payment_kind=TenantPaymentSubmission.KIND_YEARLY,
             payment_channel=payment_channel,
             transaction_ref=payment_transaction_ref,
         )
@@ -171,8 +171,8 @@ class ResubmitQuarterlyPaymentView(APIView):
                 "status": "pending",
                 "clinic_name": tenant.clinic_name,
                 "clinic_tin": tenant.clinic_tin,
-                "quarterly_fee_etb": quarterly_fee,
-                "detail": "Quarterly payment resubmitted. Awaiting Apex approval.",
+                "yearly_fee_etb": yearly_fee,
+                "detail": "Yearly payment resubmitted. Awaiting Apex approval.",
             },
             status=status.HTTP_201_CREATED,
         )

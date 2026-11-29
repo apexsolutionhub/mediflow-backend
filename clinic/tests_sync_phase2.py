@@ -205,9 +205,9 @@ class BillingLockoutTests(APITestCase):
         from clinic.sync_engine import export_tenant
         from tenants.billing import effective_tenant_fees
 
-        self.assertEqual(effective_tenant_fees(self.tenant), (15000, 5000))
+        self.assertEqual(effective_tenant_fees(self.tenant), (15000, 20000))
         snapshot = export_tenant(TIN)
-        self.assertEqual((snapshot["setup_fee_etb"], snapshot["quarterly_fee_etb"]), (15000, 5000))
+        self.assertEqual((snapshot["setup_fee_etb"], snapshot["yearly_fee_etb"]), (15000, 20000))
 
     @override_settings(NODE_MODE="cloud")
     def test_the_cloud_never_forwards(self):
@@ -225,7 +225,7 @@ class BillingLockoutTests(APITestCase):
         run = run_sync(SCOPE, self.transport, kind="seed", db=node)
         self.assertEqual(run.pull_status, "ok", run.error_message)
         TenantPaymentSubmission.objects.using(node).create(
-            clinic_tin=TIN, payment_kind="quarterly", amount_etb=5000,
+            clinic_tin=TIN, payment_kind="yearly", amount_etb=5000,
             payment_channel=CHANNEL, transaction_ref="REF-WARN-1",
         )
 
