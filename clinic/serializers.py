@@ -1,5 +1,6 @@
 from decimal import Decimal
 
+from django.utils import timezone
 from rest_framework import serializers
 
 from . import billing
@@ -181,6 +182,7 @@ class RadiologyReportSerializer(serializers.ModelSerializer):
 class ClinicalOrderSerializer(serializers.ModelSerializer):
     patient_name = serializers.CharField(source="encounter.patient.full_name", read_only=True)
     encounter_number = serializers.CharField(source="encounter.number", read_only=True)
+    encounter_priority = serializers.CharField(source="encounter.priority", read_only=True)
     result_values = OrderResultValueSerializer(many=True, read_only=True)
     test_parameters = serializers.SerializerMethodField()
     radiology_report = RadiologyReportSerializer(read_only=True)
@@ -341,6 +343,11 @@ class AppointmentSerializer(serializers.ModelSerializer):
     refund_rule_name = serializers.CharField(source="refund_rule.name", read_only=True, default="")
     merged_with_name = serializers.CharField(source="merged_with.patient.full_name", read_only=True, default="")
     status_label = serializers.CharField(source="get_status_display", read_only=True)
+    is_today = serializers.SerializerMethodField()
+
+    def get_is_today(self, obj):
+        """Whether the appointment is today, by the same clock the board uses (a no-show is only for today)."""
+        return timezone.localtime(obj.scheduled_at).date() == timezone.localdate()
 
     class Meta:
         model = Appointment

@@ -155,6 +155,35 @@ class MedicineGuardTests(Base):
         self.assertEqual(res.status_code, 400)
         self.assertIn("exactly like this", str(res.json()))
 
+    def test_an_exact_copy_is_found_however_the_numbers_and_name_are_written(self):
+        s = self.supplier()
+        self.api.post("/api/clinic/medicines/", self.body(s), format="json")
+        spelled = self.body(s, name="  amoxicillin   500 ", unit_price="12", cost="8.0")
+        res = self.api.post("/api/clinic/medicines/", spelled, format="json")
+        self.assertEqual(res.status_code, 400, res.content)
+        self.assertEqual(Medicine.objects.count(), 1)
+
+    def test_a_line_that_was_partly_sold_is_still_the_same_stock_line(self):
+        s = self.supplier()
+        self.api.post("/api/clinic/medicines/", self.body(s), format="json")
+        Medicine.objects.update(on_hand=7)  # 13 of the 20 received have been sold
+        res = self.api.post("/api/clinic/medicines/", self.body(s), format="json")
+        self.assertEqual(res.status_code, 400, res.content)
+
+    def test_any_real_difference_is_not_an_exact_copy(self):
+        s = self.supplier()
+        self.api.post("/api/clinic/medicines/", self.body(s), format="json")
+        other_supplier = Supplier.objects.create(clinic_tin=TIN, branch_name=BRANCH, supplier_name="Other Supplier")
+        for change in (
+            {"supplier_id": other_supplier.id},
+            {"expiry_date": str(date.today() + timedelta(days=500))},
+            {"unit_price": "13.00"},
+            {"on_hand": 30},
+            {"pack_size": 10, "loose_unit": "tablet"},
+        ):
+            res = self.api.post("/api/clinic/medicines/", self.body(s, **change), format="json")
+            self.assertEqual(res.status_code, 409, (change, res.content))  # same name: warned, not refused
+
     def test_the_same_name_is_warned_about_then_saved_when_confirmed(self):
         s = self.supplier()
         self.api.post("/api/clinic/medicines/", self.body(s), format="json")

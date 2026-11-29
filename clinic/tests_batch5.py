@@ -119,8 +119,19 @@ class StatusAndRescheduleTests(Base):
     def set_status(self, status, pk=None):
         return self.reception.post(f"/api/clinic/appointments/{pk or self.appt}/set-status/", {"status": status}, format="json")
 
-    def test_done_no_show_and_cancelled_are_kept_and_final(self):
-        for status in ("done", "no_show", "cancelled"):
+    def test_a_no_show_is_only_allowed_on_the_day_of_the_appointment(self):
+        res = self.set_status("no_show")  # the appointment is tomorrow
+        self.assertEqual(res.status_code, 400)
+        self.assertIn("day of the appointment", res.json()["detail"])
+        self.assertFalse(self.reception.get(f"/api/clinic/appointments/{self.appt}/").json()["is_today"])
+        today = Appointment.objects.create(
+            clinic_tin=TIN, branch_name="Main", patient=self.patient("Today Person", "M-T"), scheduled_at=timezone.now()
+        )
+        self.assertTrue(self.reception.get(f"/api/clinic/appointments/{today.id}/").json()["is_today"])
+        self.assertEqual(self.set_status("no_show", today.id).json()["status"], "no_show")
+
+    def test_done_and_cancelled_are_kept_and_final(self):
+        for status in ("done", "cancelled"):
             other = self.patient(f"P {status}", f"M-{status}")
             pk = self.book(other, when=self.tomorrow + timedelta(hours=2)).json()["id"]
             res = self.set_status(status, pk)
@@ -210,14 +221,15 @@ class ListAndReportTests(Base):
         self.assertEqual([x["patient_name"] for x in fol], ["B Two"])
 
     def test_reports_count_appointments_by_status(self):
-        today = timezone.now() + timedelta(hours=1)
+        today = timezone.now()
         patients = [self.patient(f"P{i}", f"M{i}") for i in range(4)]
         ids = []
         for i, p in enumerate(patients):
             Appointment.objects.create(clinic_tin=TIN, branch_name="Main", patient=p, scheduled_at=today + timedelta(minutes=i * 5))
             ids.append(Appointment.objects.latest("id").id)
         for pk, status in zip(ids, ("done", "no_show", "cancelled")):
-            self.reception.post(f"/api/clinic/appointments/{pk}/set-status/", {"status": status}, format="json")
+            res = self.reception.post(f"/api/clinic/appointments/{pk}/set-status/", {"status": status}, format="json")
+            self.assertEqual(res.status_code, 200, res.content)
         self.reception.post(f"/api/clinic/appointments/{ids[3]}/reschedule/", {"scheduled_at": (today + timedelta(hours=2)).isoformat()}, format="json")
         report = self.manager.get("/api/clinic/reports/").json()["appointments"]
         counts = {r["status"]: r["count"] for r in report["by_status"]}
@@ -250,6 +262,7 @@ class PriorityOrderTests(Base):
         rows = self.reception.get("/api/clinic/orders/?queue=lab").json()
         rows = rows["results"] if isinstance(rows, dict) else rows
         self.assertEqual([r["encounter"] for r in rows], [urgent.id, low.id])
+        self.assertEqual([r["encounter_priority"] for r in rows], ["very_high", "normal"])
 
     def test_discount_and_refund_rules_are_kept_on_the_visit(self):
         rule = PaymentRule.objects.create(clinic_tin=TIN, branch_name="Main", kind="refund", name="R", reason="r", all_services=True, percent=50)

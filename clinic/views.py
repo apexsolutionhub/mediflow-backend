@@ -1646,6 +1646,8 @@ class AppointmentViewSet(TenantScopedMixin, viewsets.ModelViewSet):
         if new_status not in ("done", "no_show", "cancelled"):
             raise ValidationError({"detail": "Choose done, no_show or cancelled."})
         self._must_be_active(appointment)
+        if new_status == "no_show" and timezone.localtime(appointment.scheduled_at).date() != timezone.localdate():
+            raise ValidationError({"detail": "A no-show can only be recorded on the day of the appointment."})
         appointment.status = new_status
         appointment.save(update_fields=["status", "updated_at"])
         return Response(AppointmentSerializer(appointment).data)
@@ -1806,19 +1808,39 @@ class MedicineViewSet(ManagerWritesMixin, TenantScopedMixin, viewsets.ModelViewS
 
     @staticmethod
     def _norm(value):
+        """Make two spellings of the same value equal: 10.5 and 10.50, a date and its text, spacing and case."""
         if hasattr(value, "pk"):
             return value.pk
-        return text_key(value) if isinstance(value, str) else str(value)
+        if value is None:
+            return ""
+        if isinstance(value, str):
+            text = text_key(value)
+            try:
+                return format(Decimal(text).normalize(), "f") if text else ""
+            except Exception:
+                return text
+        if isinstance(value, (int, float, Decimal)) and not isinstance(value, bool):
+            return format(Decimal(str(value)).normalize(), "f")
+        return str(value)
 
     def _same_name(self, name):
+        """Stock lines with this name, however it is spaced or capitalised ("QA  Amoxicillin" is "qa amoxicillin")."""
         tin, branch = self.get_clinic_tin(), self.get_branch_name()
-        return Medicine.objects.filter(clinic_tin=tin, branch_name__iexact=branch, name__iexact=(name or "").strip())
+        key = text_key(name)
+        if not key:
+            return []
+        pool = Medicine.objects.filter(
+            clinic_tin=tin, branch_name__iexact=branch, name__icontains=key.split(" ")[0]
+        )
+        return [m for m in pool if text_key(m.name) == key]
 
     def _is_exact_copy(self, other, data):
         for field in self.IDENTITY:
             if field not in data:
                 continue
-            if self._norm(data[field]) != self._norm(getattr(other, field)):
+            # "on_hand" in the form is the quantity received; the saved line's stock may have gone down since.
+            saved = other.received_quantity if field == "on_hand" else getattr(other, field)
+            if self._norm(data[field]) != self._norm(saved):
                 return False
         return True
 
