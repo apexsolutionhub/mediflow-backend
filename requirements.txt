@@ -2,6 +2,7 @@ django>=5.1,<6.0
 djangorestframework>=3.15,<4.0
 django-cors-headers>=4.4,<5.0
 pymysql==1.1.1
+cryptography>=42,<47
 python-decouple>=3.8,<4.0
 Pillow>=11.0,<12.0
 djangorestframework-simplejwt>=5.3,<6.0
