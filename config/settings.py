@@ -31,6 +31,8 @@ INSTALLED_APPS = [
     "api",
     "tenants",
     "clinic",
+    "apex",
+    "apex_tenants",
 ]
 
 MIDDLEWARE = [
@@ -144,7 +146,7 @@ AUTH_PASSWORD_VALIDATORS = [
 
 CORS_ALLOWED_ORIGINS = config(
     "CORS_ALLOWED_ORIGINS",
-    default="http://localhost:3000,http://localhost:3002",
+    default="http://localhost:3000,http://localhost:3001,http://localhost:3002",
     cast=Csv(),
 )
 
@@ -156,6 +158,9 @@ USE_TZ = True
 STATIC_URL = "static/"
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
+
+# Apex console sessions stay longer than clinic staff sessions.
+APEX_ACCESS_TOKEN_LIFETIME = timedelta(hours=8)
 
 SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(hours=2),

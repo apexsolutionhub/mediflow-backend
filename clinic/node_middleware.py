@@ -6,7 +6,7 @@ does not register new clinics; both stay on the cloud. Nothing changes on the cl
 from django.conf import settings
 from django.http import JsonResponse
 
-BLOCKED_PREFIXES = ("/admin/",)
+BLOCKED_PREFIXES = ("/admin/", "/api/apex/", "/api/tenants/")
 
 
 class ClinicNodeGuardMiddleware:

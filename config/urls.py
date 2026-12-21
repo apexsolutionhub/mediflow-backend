@@ -15,6 +15,8 @@ urlpatterns = [
     path("api/billing/", include("tenants.urls")),
     path("api/clinic/", include("clinic.urls")),
     path("api/sync/", include("clinic.sync_urls")),
+    path("api/apex/", include("apex.urls")),
+    path("api/tenants/", include("apex_tenants.urls")),
 ]
 
 if getattr(settings, "NODE_MODE", "cloud") == "clinic":

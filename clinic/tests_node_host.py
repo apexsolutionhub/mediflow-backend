@@ -110,6 +110,8 @@ class NodeGuardTests(SimpleTestCase):
     def test_a_clinic_server_refuses_the_apex_admin_and_clinic_signup(self):
         factory = RequestFactory()
         self.assertEqual(self.call(factory.get("/admin/login/")).status_code, 403)
+        self.assertEqual(self.call(factory.get("/api/apex/me/")).status_code, 403)
+        self.assertEqual(self.call(factory.get("/api/tenants/")).status_code, 403)
         self.assertEqual(self.call(factory.post("/api/user/")).status_code, 403)
         self.assertEqual(self.call(factory.post("/api/user")).status_code, 403)
 
